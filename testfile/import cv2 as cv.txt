@@ -1,0 +1,44 @@
+import cv2 as cv
+import numpy as np
+
+# Base image
+img1 = cv.imread(r"c:\Users\OLIVIA BHATTACHARYA\AppData\Local\Temp\26e3b2d7-f1fa-4b61-9548-a3d1eaf03fd5_Notes_v1[1].zip.fd5\Notes_v1\lena.png")
+
+# Logo
+logo = cv.imread(r"C:\Users\OLIVIA BHATTACHARYA\Downloads\OpenCV_Logo.png")
+scale = 0.25
+logo_small = cv.resize(logo, (0,0), fx=scale, fy=scale)
+
+h_logo, w_logo = logo_small.shape[:2]
+h_base, w_base = img1.shape[:2]
+
+# WEST (left-center) placement
+x_offset = 10
+y_offset = h_base//2 - h_logo//2
+
+# Convert logo to grayscale to make mask
+logo_gray = cv.cvtColor(logo_small, cv.COLOR_BGR2GRAY)
+_, mask = cv.threshold(logo_gray, 240, 255, cv.THRESH_BINARY_INV)  # invert so logo = white
+
+# Inverse mask (background)
+mask_inv = cv.bitwise_not(mask)
+
+# Region of interest (ROI) from base
+roi = img1[y_offset:y_offset+h_logo, x_offset:x_offset+w_logo]
+
+# Black-out logo area from ROI
+img_bg = cv.bitwise_and(roi, roi, mask=mask_inv)
+
+# Take only logo region
+logo_fg = cv.bitwise_and(logo_small, logo_small, mask=mask)
+
+# Add together
+dst = cv.add(img_bg, logo_fg)
+
+# Put result back on base
+img1[y_offset:y_offset+h_logo, x_offset:x_offset+w_logo] = dst
+
+cv.imshow("Transparent Logo Overlay", img1)
+cv.waitKey(0)
+cv.destroyAllWindows()
+
